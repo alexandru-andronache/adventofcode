@@ -15,64 +15,31 @@
 
 namespace aoc2026_day05 {
     int toOctal(int n) {
-        int result = 0, place = 1;
-        for (; n > 0; n /= 8, place *= 10)
+        int result = 0;
+        for (int place = 1; n > 0; n /= 8, place *= 10)
             result += (n % 8) * place;
         return result;
     }
 
-    int process_button(std::string button, int nr, bool part2 = false) {
+    int process_button(std::string button, int nr) {
         if (button == "[bksp]") {
             return nr / 10;
         }
         if (button == "[oct]") {
             return toOctal(nr);
         }
-
         if (button[1] == '*') {
-            int n = 0, i = 2;
-            while (button[i] >= '0' && button[i] <= '9') {
-                n = n * 10 + button[i] - '0';
-                i++;
-            }
-            return nr * n;
+            return nr * utils::getNumberWithoutUpdate(button, 2);
         }
-
         if (button[1] == '/') {
-            int n = 0, i = 2;
-            while (button[i] >= '0' && button[i] <= '9') {
-                n = n * 10 + button[i] - '0';
-                i++;
-            }
-            return nr / n;
+            return nr / utils::getNumberWithoutUpdate(button, 2);
         }
-
-
-        int i = 1, n = 0;
-        while (button[i] >= '0' && button[i] <= '9')
-        {
-            n = n * 10 + button[i] - '0';
-            i++;
-        }
+        int i = 1, n = utils::getNumber(button, i);
         if (button[i] == ']') {
-            if (nr == 0)
-            {
-                return n;
-            }
             return nr * 10 + n;
         }
-
-        i = i + 2;
-
-        int p = 0;
-        while (button[i] >= '0' && button[i] <= '9')
-        {
-            p = p * 10 + button[i] - '0';
-            i++;
-        }
-
+        int p = utils::getNumberWithoutUpdate(button, i + 2);
         if (nr == 0) return p;
-
         int new_nr = 0, power = 1;
         while (nr > 0)
         {
@@ -96,35 +63,17 @@ namespace aoc2026_day05 {
 
         std::vector<std::string> buttons = utils::splitString(input, " ");
 
-        for (int i = 0; i < buttons.size(); i++) {
-            int p = process_button(buttons[i], 0);
-            // std::cout << "0 -> " << buttons[i] << " -> " << p << std::endl;
-            seen.insert(p);
-        }
-
-        for (int i = 0; i < buttons.size(); i++) {
-            int n = process_button(buttons[i], 0);
-            // std::cout << "0 -> " << buttons[i] << " -> " << n << std::endl;
-            for (int j = 0; j < buttons.size(); j++) {
-                int p = process_button(buttons[j], n);
-                // std::cout << n << " -> " << buttons[j] << " -> " << p << std::endl;
-                seen.insert(p);
-            }
-        }
-
         for (int i = 0; i < buttons.size(); i++)
         {
             int n = process_button(buttons[i], 0);
-            // std::cout << "0 -> " << buttons[i] << " -> " << n << std::endl;
+            seen.insert(n);
             for (int j = 0; j < buttons.size(); j++)
             {
                 int p = process_button(buttons[j], n);
-                // std::cout << n << " -> " << buttons[j] << " -> " << p << std::endl;
-                for (int k = 0; k < buttons.size(); k++)
+                seen.insert(p);
+                for (const auto & button : buttons)
                 {
-                    int r = process_button(buttons[k], p);
-                    // std::cout << p << " -> " << buttons[k] << " -> " << r << std::endl;
-                    seen.insert(r);
+                    seen.insert(process_button(button, p));
                 }
             }
         }
@@ -137,41 +86,28 @@ namespace aoc2026_day05 {
 
         std::vector<std::string> buttons = utils::splitString(input, " ");
 
-        struct state
-        {
-            int nr = 0;
-            std::string button;
-
-            auto operator<=>(const state&) const = default;
-        };
-
-        std::vector<state> states;
-        std::set<state> past;
+        std::vector<int> states;
         std::set<int> seen;
-        for (int i = 0; i < buttons.size(); i++)
-        {
-            states.emplace_back(0, buttons[i]);
-        }
+        states.emplace_back(0);
 
         while (!states.empty())
         {
-            std::vector<state> new_state;
-            for (int i = 0; i < states.size(); i++)
+            std::vector<int> new_state;
+            for (int state : states)
             {
-                if (past.contains(states[i])) {
+                if (seen.contains(state)) {
                     continue;
                 }
-                past.insert(states[i]);
-                seen.insert(states[i].nr);
-                int k = process_button(states[i].button, states[i].nr);
-                if (k >= 10000)
-                {
-                    continue;
-                }
-                for (int j = 0; j < buttons.size(); j++)
-                {
-                    if (!past.contains({k, buttons[j]})) {
-                        new_state.emplace_back(k, buttons[j]);
+                seen.insert(state);
+                for (const auto & button : buttons) {
+                    int result = process_button(button, state);
+                    if (result >= 10000)
+                    {
+                        continue;
+                    }
+                    if (!seen.contains(result))
+                    {
+                        new_state.push_back(result);
                     }
                 }
             }
