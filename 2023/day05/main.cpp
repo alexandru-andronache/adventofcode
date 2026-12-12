@@ -1,5 +1,6 @@
 #include "file.h"
 #include "utilities.h"
+#include <ranges.h>
 #include <iostream>
 #include <vector>
 
@@ -42,62 +43,34 @@ namespace aoc2023_day05 {
     unsigned long long part_2(std::string_view path) {
         std::vector<std::string> input = file::readFileAsArrayString(path);
         std::vector<std::string> seed = utils::splitString(input[0], " ");
-        std::vector<std::pair<unsigned long long, unsigned long long>> seeds;
+        aoc::Ranges<unsigned long long> seeds;
         for (int i = 1; i < seed.size(); i += 2) {
-            seeds.emplace_back(std::stoull(seed[i]), std::stoull(seed[i]) + std::stoull(seed[i + 1]));
+            seeds.addRange(std::stoull(seed[i]), std::stoull(seed[i]) + std::stoull(seed[i + 1]) - 1);
         }
         int index = 3;
         while (index < input.size()) {
-            std::vector<std::pair<unsigned long long, unsigned long long>> pairs1;
-            std::vector<std::pair<unsigned long long, unsigned long long>> pairs2;
-            while (index < input.size()  && !input[index].empty()) {
+            aoc::Ranges<unsigned long long> mapped;
+            while (index < input.size() && !input[index].empty()) {
                 std::vector<std::string> t = utils::splitString(input[index], " ");
-                pairs2.emplace_back(std::stoull(t[0]), std::stoull(t[0]) + std::stoull(t[2]) - 1);
-                pairs1.emplace_back(std::stoull(t[1]), std::stoull(t[1]) + std::stoull(t[2]) - 1);
+                const unsigned long long destination = std::stoull(t[0]);
+                const unsigned long long source = std::stoull(t[1]);
+                const unsigned long long length = std::stoull(t[2]);
+
+                // the part of the seeds inside the source range is moved, the rest is left for the next lines
+                const auto moved = seeds.intersect(source, source + length - 1);
+                for (const auto& r : moved.ranges()) {
+                    mapped.addRange(r.first - source + destination, r.second - source + destination);
+                }
+                seeds.removeRange(source, source + length - 1);
                 index++;
             }
-            std::vector<std::pair<unsigned long long, unsigned long long>> newSeeds;
-            int i = 0;
-            while (i < seeds.size()) {
-                bool found = false;
-                for (int j = 0; j < pairs1.size() && !found; ++j) {
-                    if (seeds[i].first >= pairs1[j].first && seeds[i].second <= pairs1[j].second) {
-                        newSeeds.emplace_back(seeds[i].first + pairs2[j].first - pairs1[j].first,
-                                              seeds[i].second + pairs2[j].first - pairs1[j].first);
-                        found = true;
-                    }
-                    else if (seeds[i].first < pairs1[j].first && seeds[i].second >= pairs1[j].first) {
-                        newSeeds.emplace_back(pairs1[j].first + pairs2[j].first - pairs1[j].first,
-                                              seeds[i].second + pairs2[j].first - pairs1[j].first);
-                        seeds.emplace_back(seeds[i].first, pairs1[j].first - 1);
-                        found = true;
-                    }
-                    else if (seeds[i].first <= pairs1[j].second && seeds[i].second > pairs1[j].second) {
-                        newSeeds.emplace_back(seeds[i].first + pairs2[j].first - pairs1[j].first,
-                                              pairs1[j].second + pairs2[j].first - pairs1[j].first);
-                        seeds.emplace_back(pairs1[j].second + 1, seeds[i].second);
-                        found = true;
-                    }
-                    else if (seeds[i].first < pairs1[j].first && seeds[i].second > pairs1[j].second) {
-                        newSeeds.emplace_back(pairs1[j].first + pairs2[j].first - pairs1[j].first,
-                                              pairs1[j].second + pairs2[j].first - pairs1[j].first);
-                        seeds.emplace_back(seeds[i].first, pairs1[j].first - 1);
-                        seeds.emplace_back(pairs1[j].second + 1, seeds[i].second);
-                        found = true;
-                    }
-                }
-                if (!found) {
-                    newSeeds.emplace_back(seeds[i]);
-                }
-                i++;
-            }
+            // seeds not covered by any line keep their value
+            mapped.add(seeds);
+            seeds = mapped;
             index += 2;
-            seeds = newSeeds;
         }
 
-        return std::min_element(seeds.begin(), seeds.end(), [](const auto& a, const auto&b) {
-            return a.first < b.first;
-        })->first;
+        return seeds.min();
     }
 }
 

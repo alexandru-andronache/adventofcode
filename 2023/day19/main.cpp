@@ -1,5 +1,6 @@
 #include "file.h"
 #include "utilities.h"
+#include <ranges.h>
 #include <iostream>
 #include <map>
 
@@ -99,32 +100,31 @@ namespace aoc2023_day19 {
         return sol;
     }
 
-    ull solve_part_2(const std::map<std::string, std::pair<ull, ull>>& ranges,
+    ull solve_part_2(const std::map<std::string, aoc::Ranges<ull>>& ranges,
                      const std::vector<tree*>& nodes,
                      const std::map<std::string, int>& initial,
                      tree* root) {
         ull sum = 0;
         if (root->comp != ' ') {
-            std::map<std::string, std::pair<ull, ull>> rangesLeft = ranges;
-            std::map<std::string, std::pair<ull, ull>> rangesRight = ranges;
+            std::map<std::string, aoc::Ranges<ull>> rangesLeft = ranges;
+            std::map<std::string, aoc::Ranges<ull>> rangesRight = ranges;
+            const aoc::Ranges<ull>& current = ranges.at(root->key);
             if (root->comp == '<') {
-                rangesLeft.at(root->key) = {rangesLeft.at(root->key).first, root->value - 1};
-                rangesRight.at(root->key) = {root->value, rangesRight.at(root->key).second};
-                sum += solve_part_2(rangesLeft, nodes, initial, root->left);
-                sum += solve_part_2(rangesRight, nodes, initial, root->right);
+                rangesLeft.at(root->key) = current.intersect(0, root->value - 1);
+                rangesRight.at(root->key) = current.subtract(0, root->value - 1);
             }
             else {
-                rangesLeft.at(root->key) = {root->value + 1, rangesLeft.at(root->key).second};
-                rangesRight.at(root->key) = {rangesRight.at(root->key).first, root->value};
-                sum += solve_part_2(rangesLeft, nodes, initial, root->left);
-                sum += solve_part_2(rangesRight, nodes, initial, root->right);
+                rangesLeft.at(root->key) = current.subtract(0, root->value);
+                rangesRight.at(root->key) = current.intersect(0, root->value);
             }
+            sum += solve_part_2(rangesLeft, nodes, initial, root->left);
+            sum += solve_part_2(rangesRight, nodes, initial, root->right);
         }
         else {
             if (root->key == "A") {
                 ull value = 1;
                 for (const auto& range : ranges) {
-                    value = value * (range.second.second - range.second.first + 1);
+                    value = value * range.second.count();
                 }
                 return sum + value;
             }
@@ -143,7 +143,7 @@ namespace aoc2023_day19 {
 
         std::vector<std::string> input = file::readFileAsArrayString(path);
         std::map<std::string, int> initial;
-        std::map<std::string, std::pair<unsigned long long, unsigned long long>> pairs {{"x", {1, 4000}}, {"m", {1, 4000}}, {"a", {1, 4000}}, {"s", {1, 4000}}};
+        std::map<std::string, aoc::Ranges<ull>> pairs {{"x", {{1, 4000}}}, {"m", {{1, 4000}}}, {"a", {{1, 4000}}}, {"s", {{1, 4000}}}};
         int start = 0;
         for (int k = 0; k < input.size(); ++k) {
             if (input[k] == "") {

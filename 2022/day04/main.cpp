@@ -1,5 +1,6 @@
 #include "file.h"
 #include "utilities.h"
+#include <ranges.h>
 #include <iostream>
 #include <vector>
 #include <algorithm>
@@ -10,8 +11,9 @@ namespace aoc2022_day04 {
         std::vector<std::string> input = file::readFileAsArrayString(path);
         for (const auto& line : input) {
             std::vector<int> tokens = utils::splitStringToInt(line, " -,");
-            if ((tokens[0] <= tokens[2] && tokens[3] <= tokens[1]) ||
-                (tokens[2] <= tokens[0] && tokens[1] <= tokens[3])) {
+            const aoc::Ranges<int> first{{tokens[0], tokens[1]}};
+            const aoc::Ranges<int> second{{tokens[2], tokens[3]}};
+            if (first.contains(tokens[2], tokens[3]) || second.contains(tokens[0], tokens[1])) {
                 sol++;
             }
         }
@@ -23,10 +25,7 @@ namespace aoc2022_day04 {
         std::vector<std::string> input = file::readFileAsArrayString(path);
         for (const auto& line : input) {
             std::vector<int> tokens = utils::splitStringToInt(line, " -,");
-            if ((tokens[0] <= tokens[2] && tokens[2] <= tokens[1]) ||
-                (tokens[0] <= tokens[3] && tokens[3] <= tokens[1]) ||
-                (tokens[2] <= tokens[0] && tokens[0] <= tokens[3]) ||
-                (tokens[2] <= tokens[1] && tokens[1] <= tokens[3])) {
+            if (aoc::Ranges<int>{{tokens[0], tokens[1]}}.overlaps(tokens[2], tokens[3])) {
                 sol++;
             }
         }

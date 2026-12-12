@@ -1,5 +1,6 @@
 #include "file.h"
 #include "utilities.h"
+#include <ranges.h>
 #include <iostream>
 #include <set>
 #include <vector>
@@ -8,24 +9,14 @@
 namespace aoc2020_day16 {
     unsigned long long part_1(std::string_view path) {
         std::vector<std::string> input = file::readFileAsArrayString(path);
-        struct range {
-            range(int a, int b, int c, int d) {
-                x1 = a;
-                y1 = b;
-                x2 = c;
-                y2 = d;
-            }
-
-            int x1, y1, x2, y2;
-        };
-        std::vector<range> possibleRanges;
+        std::vector<aoc::Ranges<int>> possibleRanges;
         int index = 0;
         while (!input[index].empty()) {
             std::vector<std::string> w = utils::splitString(input[index], ":  -");
             if (utils::isInteger(w[1])) {
-                possibleRanges.emplace_back(std::stoi(w[1]), std::stoi(w[2]), std::stoi(w[4]), std::stoi(w[5]));
+                possibleRanges.push_back({{std::stoi(w[1]), std::stoi(w[2])}, {std::stoi(w[4]), std::stoi(w[5])}});
             } else {
-                possibleRanges.emplace_back(std::stoi(w[2]), std::stoi(w[3]), std::stoi(w[5]), std::stoi(w[6]));
+                possibleRanges.push_back({{std::stoi(w[2]), std::stoi(w[3])}, {std::stoi(w[5]), std::stoi(w[6])}});
             }
             index++;
         }
@@ -39,8 +30,7 @@ namespace aoc2020_day16 {
             for (int k = 0; k < w.size(); ++k) {
                 int y = std::stoi(w[k]);
                 for (int i = 0; i < possibleRanges.size(); ++i) {
-                    if ((possibleRanges[i].x1 <= y && possibleRanges[i].y1 >= y) ||
-                        (possibleRanges[i].x2 <= y && possibleRanges[i].y2 >= y)) {
+                    if (possibleRanges[i].isInRange(y)) {
                         ticket[k].push_back(i);
                     }
                 }
@@ -57,25 +47,15 @@ namespace aoc2020_day16 {
     }
 
     unsigned long long part_2(std::string_view path) {
-        struct range {
-            range(int a, int b, int c, int d) {
-                x1 = a;
-                y1 = b;
-                x2 = c;
-                y2 = d;
-            }
-
-            int x1, y1, x2, y2;
-        };
         std::vector<std::string> input = file::readFileAsArrayString(path);
-        std::vector<range> possibleRanges;
+        std::vector<aoc::Ranges<int>> possibleRanges;
         int index = 0;
         while (!input[index].empty()) {
             std::vector<std::string> w = utils::splitString(input[index], ":  -");
             if (utils::isInteger(w[1])) {
-                possibleRanges.emplace_back(std::stoi(w[1]), std::stoi(w[2]), std::stoi(w[4]), std::stoi(w[5]));
+                possibleRanges.push_back({{std::stoi(w[1]), std::stoi(w[2])}, {std::stoi(w[4]), std::stoi(w[5])}});
             } else {
-                possibleRanges.emplace_back(std::stoi(w[2]), std::stoi(w[3]), std::stoi(w[5]), std::stoi(w[6]));
+                possibleRanges.push_back({{std::stoi(w[2]), std::stoi(w[3])}, {std::stoi(w[5]), std::stoi(w[6])}});
             }
             index++;
         }
@@ -95,8 +75,7 @@ namespace aoc2020_day16 {
             for (int k = 0; k < w.size(); ++k) {
                 int y = std::stoi(w[k]);
                 for (int i = 0; i < possibleRanges.size(); ++i) {
-                    if ((possibleRanges[i].x1 <= y && possibleRanges[i].y1 >= y) ||
-                        (possibleRanges[i].x2 <= y && possibleRanges[i].y2 >= y)) {
+                    if (possibleRanges[i].isInRange(y)) {
                         ticket[k].push_back(i);
                     }
                 }
@@ -127,10 +106,7 @@ namespace aoc2020_day16 {
             std::vector<int> r(possibleRanges.size(), 0);
             for (int j = 0; j < valid_tickets.size(); ++j) {
                 for (int k = 0; k < possibleRanges.size(); ++k) {
-                    if ((tickets_int[valid_tickets[j]][i] >= possibleRanges[k].x1 &&
-                         tickets_int[valid_tickets[j]][i] <= possibleRanges[k].y1) ||
-                        (tickets_int[valid_tickets[j]][i] >= possibleRanges[k].x2 &&
-                         tickets_int[valid_tickets[j]][i] <= possibleRanges[k].y2)) {
+                    if (possibleRanges[k].isInRange(tickets_int[valid_tickets[j]][i])) {
                         r[k]++;
                     }
                 }
